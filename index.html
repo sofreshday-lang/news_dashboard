@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>네이버 뉴스 모니터링 v2</title>
+    <style>
+        :root {
+            --primary: #03c75a;
+            --primary-dark: #02b351;
+            --bg-body: #f0f2f5;
+            --bg-card: rgba(255, 255, 255, 0.9);
+            --text-main: #1e1e23;
+            --text-sub: #666;
+            --accent: #ff4757;
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        header p {
+            color: var(--text-sub);
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 30px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '';
+            display: block;
+            width: 4px;
+            height: 20px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        /* Keyword Selection Area */
+        .keyword-area {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .keyword-item {
+            display: flex;
+            align-items: center;
+            background: #fff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .keyword-item:hover {
+            border-color: var(--primary);
+            background: #f0fff4;
+        }
+
+        .keyword-item input {
+            margin-right: 10px;
+            accent-color: var(--primary);
+            width: 18px;
+            height: 18px;
+        }
+
+        .keyword-item.selected {
+            border-color: var(--primary);
+            background: #f0fff4;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-outline {
+            background: #fff;
+            border: 1px solid #ddd;
+            color: var(--text-sub);
+        }
+
+        .btn-outline:hover {
+            border-color: #999;
+            color: var(--text-main);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            padding: 12px 40px;
+            font-size: 1.1rem;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(3, 199, 90, 0.3);
+        }
+
+        .btn-danger {
+            background: #fff;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .btn-danger:hover {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        /* AND/OR Switch */
+        .search-mode-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .mode-label {
+            font-weight: 600;
+            color: var(--text-sub);
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 120px;
+            height: 38px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 0 10px;
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 30px;
+            width: 55px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 20px;
+            z-index: 1;
+        }
+
+        input:checked+.toggle-slider {
+            background-color: var(--primary);
+        }
+
+        input:checked+.toggle-slider:before {
+            transform: translateX(57px);
+        }
+
+        .mode-text {
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Custom Keyword Area */
+        .custom-keyword-area {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        #customKeywordInput {
+            flex: 1;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 1rem;
+        }
+
+        #customKeywordInput:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(3, 199, 90, 0.1);
+        }
+
+        /* Search Conditions Area */
+        .conditions-area {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .condition-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .condition-group label {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        select,
+        input[type="date"] {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 0.95rem;
+            background: #fff;
+        }
+
+        /* Summary Message */
+        .summary-container {
+            display: none;
+            background: #fff;
+            padding: 25px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            border-left: 5px solid var(--primary);
+        }
+
+        .summary-text {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: var(--text-main);
+        }
+
+        .summary-text span {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        /* Results Area */
+        .results-container {
+            margin-top: 20px;
+        }
+
+        .global-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .keyword-section {
+            margin-bottom: 25px;
+            border-radius: var(--radius);
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .section-header {
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .section-header h3 {
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-header .count-badge {
+            background: var(--primary);
+            color: #fff;
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .section-content {
+            padding: 0;
+            max-height: 2000px;
+            transition: max-height 0.4s ease;
+            overflow: hidden;
+        }
+
+        .collapsed .section-content {
+            max-height: 0;
+        }
+
+        .collapsed .toggle-icon {
+            transform: rotate(-90deg);
+        }
+
+        .news-list {
+            list-style: none;
+        }
+
+        .news-item {
+            padding: 20px 25px;
+            border-bottom: 1px solid #f1f3f5;
+            transition: background 0.2s;
+        }
+
+        .news-item:hover {
+            background: #fafafa;
+        }
+
+        .news-item .news-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+
+        .news-item .news-title:hover {
+            color: var(--primary);
+        }
+
+        .news-item .news-meta {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #333;
+            color: #fff;
+            padding: 12px 25px;
+            border-radius: 30px;
+            display: none;
+            z-index: 2000;
+        }
+
+        [v-hide] {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Naver News Monitor v2</h1>
+            <p>검색 조건을 최적화하여 뉴스를 확인하세요.</p>
+        </header>
+
+        <!-- 검색 설정 카드 (결과 노출 시 숨김) -->
+        <div id="searchConfig">
+            <div class="card">
+                <div class="section-title">관심 키워드 선택</div>
+                <div class="controls">
+                    <button class="btn btn-outline" id="selectAll">전체 선택</button>
+                    <button class="btn btn-outline" id="deselectAll">전체 해제</button>
+                </div>
+                <div class="keyword-area" id="keywordContainer"></div>
+
+                <div class="section-title" style="margin-top: 30px;">검색어 직접 입력</div>
+                <div class="custom-keyword-area">
+                    <input type="text" id="customKeywordInput" placeholder="검색할 키워드를 입력하세요 (쉼표로 구분 가능)">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title">검색 옵션</div>
+
+                <!-- AND/OR 선택 -->
+                <div class="search-mode-container">
+                    <span class="mode-label">검색 방식:</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="searchModeToggle">
+                        <span class="toggle-slider">
+                            <span class="mode-text">OR</span>
+                            <span class="mode-text">AND</span>
+                        </span>
+                    </label>
+                    <span style="font-size: 0.85rem; color: #888;">* AND 모드는 모든 키워드가 포함된 기사만 검색합니다.</span>
+                </div>
+
+                <div class="conditions-area">
+                    <div class="condition-group">
+                        <label>검색 기간</label>
+                        <select id="datePreset">
+                            <option value="1">최근 24시간</option>
+                            <option value="3">최근 3일</option>
+                            <option value="7">최근 7일</option>
+                            <option value="14" selected>최근 14일</option>
+                            <option value="30">최근 30일</option>
+                            <option value="custom">직접 선택</option>
+                        </select>
+                    </div>
+                    <div class="condition-group" id="customDateGroup" style="display: none;">
+                        <label>시작 날짜</label>
+                        <input type="date" id="startDateInput">
+                    </div>
+                    <div class="condition-group">
+                        <label>표시 개수</label>
+                        <select id="displayCount">
+                            <option value="10">10개</option>
+                            <option value="30">30개</option>
+                            <option value="50" selected>50개</option>
+                            <option value="100">100개</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; display: flex; justify-content: flex-end; align-items: flex-end;">
+                        <button class="btn btn-primary" id="searchBtn">뉴스 검색하기</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 결과 요약 및 해제 버튼 (결과 노출 시 표시) -->
+        <div id="summaryArea" class="summary-container">
+            <div class="summary-text" id="summaryText"></div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-danger" id="resetSearch">선택 해제</button>
+            </div>
+        </div>
+
+        <!-- 결과 영역 -->
+        <div class="results-container" id="resultsContainer" style="display: none;">
+            <div class="global-actions">
+                <button class="btn btn-outline" id="expandAll">전체 펼치기</button>
+                <button class="btn btn-outline" id="collapseAll">전체 접기</button>
+            </div>
+            <div id="keywordSections"></div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div style="text-align: center;">
+            <div class="spinner"></div>
+            <p style="margin-top: 15px; color: var(--text-main); font-weight: 600;">뉴스를 불러오는 중...</p>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">메시지</div>
+
+    <script>
+        const PREDEFINED_KEYWORDS = [
+            "아르기닌", "블랙마카", "단백질쉐이크", "에너지젤",
+            "모노크레아틴", "올인원포맨", "밀크씨슬", "오메가3",
+            "쏘팔메토", "프로바이오틱스", "김종국"
+        ];
+
+        let selectedKeywords = new Set();
+
+        const ui = {
+            searchConfig: document.getElementById('searchConfig'),
+            keywordContainer: document.getElementById('keywordContainer'),
+            customKeywordInput: document.getElementById('customKeywordInput'),
+            searchModeToggle: document.getElementById('searchModeToggle'),
+            datePreset: document.getElementById('datePreset'),
+            customDateGroup: document.getElementById('customDateGroup'),
+            startDateInput: document.getElementById('startDateInput'),
+            displayCount: document.getElementById('displayCount'),
+            searchBtn: document.getElementById('searchBtn'),
+            summaryArea: document.getElementById('summaryArea'),
+            summaryText: document.getElementById('summaryText'),
+            resetSearch: document.getElementById('resetSearch'),
+            resultsContainer: document.getElementById('resultsContainer'),
+            keywordSections: document.getElementById('keywordSections'),
+            loadingOverlay: document.getElementById('loadingOverlay'),
+            toast: document.getElementById('toast')
+        };
+
+        function init() {
+            PREDEFINED_KEYWORDS.forEach(kw => {
+                const item = document.createElement('div');
+                item.className = 'keyword-item';
+                item.innerHTML = `<input type="checkbox" value="${kw}"><span>${kw}</span>`;
+                item.onclick = (e) => {
+                    if (e.target.tagName !== 'INPUT') {
+                        const cb = item.querySelector('input');
+                        cb.checked = !cb.checked;
+                        toggleKeyword(kw, cb.checked, item);
+                    }
+                };
+                item.querySelector('input').onclick = (e) => {
+                    e.stopPropagation();
+                    toggleKeyword(kw, e.target.checked, item);
+                };
+                ui.keywordContainer.appendChild(item);
+            });
+
+            ui.datePreset.onchange = () => {
+                if (ui.datePreset.value === 'custom') ui.customDateGroup.style.display = 'flex';
+                else {
+                    ui.customDateGroup.style.display = 'none';
+                    updateStartDateByPreset();
+                }
+            };
+
+            updateStartDateByPreset();
+
+            document.getElementById('selectAll').onclick = () => setAllKeywords(true);
+            document.getElementById('deselectAll').onclick = () => setAllKeywords(false);
+            document.getElementById('expandAll').onclick = () => toggleAllSections(true);
+            document.getElementById('collapseAll').onclick = () => toggleAllSections(false);
+            ui.searchBtn.onclick = performSearch;
+            ui.resetSearch.onclick = resetSearch;
+
+            ui.customKeywordInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') performSearch();
+            });
+        }
+
+        function updateStartDateByPreset() {
+            const days = parseInt(ui.datePreset.value) || 14;
+            const d = new Date();
+            d.setDate(d.getDate() - days);
+            ui.startDateInput.value = d.toISOString().split('T')[0];
+        }
+
+        function toggleKeyword(kw, selected, element) {
+            if (selected) {
+                selectedKeywords.add(kw);
+                element.classList.add('selected');
+            } else {
+                selectedKeywords.delete(kw);
+                element.classList.remove('selected');
+            }
+        }
+
+        function setAllKeywords(selected) {
+            const items = ui.keywordContainer.querySelectorAll('.keyword-item');
+            items.forEach(item => {
+                const cb = item.querySelector('input');
+                cb.checked = selected;
+                toggleKeyword(cb.value, selected, item);
+            });
+        }
+
+        function showUI(mode) {
+            if (mode === 'results') {
+                ui.searchConfig.style.display = 'none';
+                ui.summaryArea.style.display = 'block';
+                ui.resultsContainer.style.display = 'block';
+            } else {
+                ui.searchConfig.style.display = 'block';
+                ui.summaryArea.style.display = 'none';
+                ui.resultsContainer.style.display = 'none';
+            }
+        }
+
+        function resetSearch() {
+            showUI('search');
+            // 키워드 선택 상태는 유지할지 초기화할지 선택 가능. 
+            // 요청사항에 "초기 화면으로 돌아가는 거야" 라고 했으므로 UI 가시성만 조절.
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function performSearch() {
+            const customVal = ui.customKeywordInput.value.trim();
+            const customKeywords = customVal ? customVal.split(',').map(k => k.trim()).filter(k => k) : [];
+            const allKeywords = Array.from(new Set([...Array.from(selectedKeywords), ...customKeywords]));
+
+            if (allKeywords.length === 0) {
+                showToast('최소 하나의 키워드를 선택하거나 입력해주세요.');
+                return;
+            }
+
+            const searchMode = ui.searchModeToggle.checked ? 'AND' : 'OR';
+            ui.loadingOverlay.style.display = 'flex';
+
+            try {
+                const response = await fetch('/api/news', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        keywords: allKeywords,
+                        startDate: ui.startDateInput.value,
+                        display: parseInt(ui.displayCount.value),
+                        searchMode: searchMode
+                    })
+                });
+
+                if (!response.ok) throw new Error('서버 에러');
+                const data = await response.json();
+
+                renderResults(data, allKeywords, searchMode);
+                showUI('results');
+
+                // 결과 요약 텍스트 업데이트
+                const kwStr = allKeywords.map(k => `"${k}"`).join(", ");
+                const today = new Date().toISOString().split('T')[0];
+                ui.summaryText.innerHTML = `아래 결과는 <span>${kwStr}</span> 키워드(${searchMode})가 포함된 <span>${ui.startDateInput.value}</span>부터 <span>${today}</span>까지의 네이버 뉴스 기사를 가져온 내용입니다.`;
+
+            } catch (err) {
+                console.error(err);
+                showToast('뉴스를 불러오는 데 실패했습니다.');
+            } finally {
+                ui.loadingOverlay.style.display = 'none';
+            }
+        }
+
+        function renderResults(data, allKeywords, mode) {
+            ui.keywordSections.innerHTML = '';
+            const keys = Object.keys(data);
+
+            if (keys.length === 0) {
+                ui.keywordSections.innerHTML = '<div class="card empty-message">검색 결과가 없습니다.</div>';
+                return;
+            }
+
+            keys.forEach(kw => {
+                const items = data[kw];
+                const section = document.createElement('div');
+                section.className = 'keyword-section';
+
+                const header = document.createElement('div');
+                header.className = 'section-header';
+                const displayName = mode === 'AND' ? '결합 검색 결과' : kw;
+                header.innerHTML = `
+                    <h3>${displayName} <span class="count-badge">${items.length}</span></h3>
+                    <span class="toggle-icon">▼</span>
+                `;
+                header.onclick = () => section.classList.toggle('collapsed');
+
+                const content = document.createElement('div');
+                content.className = 'section-content';
+
+                if (items.length === 0) {
+                    content.innerHTML = `<div class="empty-message">해당 기간 내 결과가 없습니다.</div>`;
+                } else {
+                    const list = document.createElement('ul');
+                    list.className = 'news-list';
+                    items.forEach(item => {
+                        const li = document.createElement('li');
+                        li.className = 'news-item';
+                        li.innerHTML = `
+                            <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="news-title">${escapeHTML(item.title)}</a>
+                            <div class="news-meta">
+                                <span>📅 ${item.pubDate}</span>
+                            </div>
+                        `;
+                        list.appendChild(li);
+                    });
+                    content.appendChild(list);
+                }
+
+                section.appendChild(header);
+                section.appendChild(content);
+                ui.keywordSections.appendChild(section);
+            });
+        }
+
+        function toggleAllSections(expand) {
+            document.querySelectorAll('.keyword-section').forEach(s => {
+                if (expand) s.classList.remove('collapsed');
+                else s.classList.add('collapsed');
+            });
+        }
+
+        function showToast(msg) {
+            ui.toast.textContent = msg;
+            ui.toast.style.display = 'block';
+            setTimeout(() => { ui.toast.style.display = 'none'; }, 3000);
+        }
+
+        function escapeHTML(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
